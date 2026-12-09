@@ -1,0 +1,75 @@
+{
+ "updated": "2026-12-09 21:32 UTC",
+ "stations": [
+  {
+   "id": "VRMM",
+   "name": "Velana Intl",
+   "lat": 4.192,
+   "lon": 73.529,
+   "time": "2026-12-09T21:00Z",
+   "temp": 28.0,
+   "wdir": 340,
+   "wspd_mph": 8.1,
+   "wgst_mph": null,
+   "wx": "-SHRA",
+   "vis": 4.97,
+   "raw": "METAR VRMM 092100Z 34007KT 8000 -SHRA SCT017TCU OVC100 28/26 Q1008 TEMPO 5000 TSRA"
+  },
+  {
+   "id": "VRMH",
+   "name": "Hanimaadhoo Intl",
+   "lat": 6.744,
+   "lon": 73.171,
+   "time": "2026-12-09T21:00Z",
+   "temp": 29.0,
+   "wdir": 360,
+   "wspd_mph": 6.9,
+   "wgst_mph": null,
+   "wx": null,
+   "vis": 3.73,
+   "raw": "METAR VRMH 092100Z 36006KT 6000 FEW018TCU BKN270 29/25 Q1008"
+  },
+  {
+   "id": "VRMG",
+   "name": "Gan Intl",
+   "lat": -0.693,
+   "lon": 73.156,
+   "time": "2026-12-09T21:00Z",
+   "temp": 27.0,
+   "wdir": 300,
+   "wspd_mph": 8.1,
+   "wgst_mph": null,
+   "wx": "-SHRA",
+   "vis": 5.59,
+   "raw": "METAR VRMG 092100Z 30007KT 9000 -SHRA SCT017 FEW018CB BKN110 27/24 Q1008 CB SW,NW TEMPO 4000 TSRA"
+  },
+  {
+   "id": "VCBI",
+   "name": "Katunayake/Bandaranaike Intl",
+   "lat": 7.181,
+   "lon": 79.884,
+   "time": "2026-12-09T21:10Z",
+   "temp": 25.0,
+   "wdir": 20,
+   "wspd_mph": 9.2,
+   "wgst_mph": null,
+   "wx": null,
+   "vis": 5.59,
+   "raw": "METAR VCBI 092110Z 02008KT 9000 FEW016 25/24 Q1008 NOSIG"
+  },
+  {
+   "id": "VCRI",
+   "name": "Mattala/Rajapaksa Intl",
+   "lat": 6.287,
+   "lon": 81.125,
+   "time": "2026-12-09T21:10Z",
+   "temp": 24.0,
+   "wdir": 40,
+   "wspd_mph": 6.9,
+   "wgst_mph": null,
+   "wx": null,
+   "vis": 4.97,
+   "raw": "METAR VCRI 092110Z 04006KT 8000 SCT018 BKN080 24/24 Q1008"
+  }
+ ]
+}
