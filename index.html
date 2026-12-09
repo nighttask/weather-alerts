@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Maldives Weather Alerts</title>
-<meta name="claude:search" content="A live weather alert monitor for the Maldives and Sri Lanka that grades forecast hazards as white, yellow, orange or red, compares three forecast models, tracks nearby storms and depressions, rates sea travel routes, and shows airport weather reports. Works like a storm warning dashboard, cyclone tracker and marine forecast in one.">
+<meta name="claude:search" content="A live weather alert monitor for the Maldives and Sri Lanka that grades forecast hazards as white, yellow, orange or red, compares three forecast models, tracks nearby storms with live satellite images and an animated storm path, rates sea travel routes, and shows airport weather reports. Works like a storm warning dashboard, cyclone tracker and marine forecast in one.">
 <meta name="theme-color" content="#0b5d6b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -64,13 +64,17 @@ nav.jump a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--o
   </div>
 </header>
 <div style="padding:0 max(5vw,16px)"><div id="banner" class="banner" role="alert"></div>
-<nav class="jump scroll"><a href="#alerts">Alerts</a><a href="#storms">Storm tracker</a><a href="#sea">Sea travel</a><a href="#airports">Airport reports</a><a href="#about">About</a></nav></div>
+<nav class="jump scroll"><a href="#alerts">Alerts</a><a href="#storms">Storm tracker</a><a href="#live">Live map</a><a href="#sea">Sea travel</a><a href="#airports">Airport reports</a><a href="#about">About</a></nav></div>
 
 <style>
 main{max-width:1240px;margin:auto;padding:20px max(5vw,16px) 8px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px}
 .mapbox{background:linear-gradient(180deg,var(--sea2),var(--sea));border-radius:18px;position:relative;min-height:640px;overflow:hidden}
 .mapbox svg{position:absolute;inset:0;width:100%;height:100%}
-.mapbox text{font:600 12px Overpass,sans-serif;fill:#e9f6f7}
+.mapbox text{font:600 12px Overpass,sans-serif;fill:#e9f6f7;paint-order:stroke;stroke:#0008;stroke-width:3px}
+.satlab{position:absolute;left:10px;bottom:8px;font-size:12px;color:#fff;background:#0007;padding:2px 8px;border-radius:6px;pointer-events:none}.satlab:empty{display:none}
+.mctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.mctl input[type=range]{flex:1;min-width:140px;accent-color:var(--o);height:44px}.mctl .note{width:100%}
+.wwrap{position:relative;height:clamp(380px,56vw,600px);border-radius:12px;overflow:hidden;background:var(--soft)}.wwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media(max-width:600px){.wwrap{height:72vh}}
 .seg{display:flex;gap:6px;margin-bottom:10px}.seg button{flex:1}.seg button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
 .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:13px;color:var(--mut);align-items:center}
 .side{display:grid;gap:22px;align-content:start}
@@ -95,7 +99,9 @@ main{max-width:1240px;margin:auto;padding:20px max(5vw,16px) 8px;display:grid;gr
 <main id="alerts">
   <section>
     <div class="seg" role="group" aria-label="Map view"><button id="vClose" type="button" aria-pressed="true">Close-up</button><button id="vWide" type="button" aria-pressed="false">Region and storms</button></div>
-    <div class="mapbox" aria-label="Map coloured by alert level"><svg id="mapsvg"></svg></div>
+    <div class="mapbox" aria-label="Map coloured by alert level"><svg id="mapsvg"></svg><div class="satlab" id="satlab"></div></div>
+    <div class="mctl"><select id="sat" aria-label="Satellite layer"><option value="ir108">Satellite: infrared</option><option value="wv062">Satellite: water vapour</option><option value="rgb_naturalenhncd">Satellite: natural colour (day)</option><option value="off">Satellite: off</option></select><button id="satplay" type="button">Play last 3 hours</button></div>
+    <div class="mctl" id="pbrow" hidden><button id="pbplay" type="button">Play forecast path</button><input id="pb" type="range" min="0" max="0" value="0" aria-label="Storm forecast time"><span id="pbtxt" class="note"></span></div>
     <div class="legend"><span class="lv L0">No alert</span><span class="lv L1">White</span><span class="lv L2">Yellow</span><span class="lv L3">Orange</span><span class="lv L4">Red</span><span>· dashed line: forecast storm track</span></div>
   </section>
   <section class="side">
@@ -124,6 +130,14 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <div class="panel"><p class="storm-sum" id="stormSum">Scanning the region…</p><div class="scroll"><table class="stack" id="stormTbl"></table></div>
   <div id="official" style="margin-top:14px"></div>
   <p class="note" style="margin:12px 0 0">Official cyclone advisories for this area: <a href="https://mausam.imd.gov.in" target="_blank" rel="noopener">India Meteorological Department (RSMC New Delhi)</a> · <a href="https://www.metoc.navy.mil/jtwc/jtwc.html" target="_blank" rel="noopener">JTWC</a> · <a href="https://www.gdacs.org" target="_blank" rel="noopener">GDACS</a> · <a href="https://www.meteo.gov.lk" target="_blank" rel="noopener">Sri Lanka Dept. of Meteorology</a></p></div>
+</section>
+
+<section class="band" id="live">
+  <h2>Live weather map</h2>
+  <p>Animated wind, rain, waves and pressure around the storm. Press play or drag the timeline at the bottom of the map to watch the forecast unfold.</p>
+  <div class="panel"><div class="seg" role="group" aria-label="Map layer" id="wtabs"><button type="button" data-ov="wind" aria-pressed="true">Wind</button><button type="button" data-ov="rain" aria-pressed="false">Rain</button><button type="button" data-ov="waves" aria-pressed="false">Waves</button><button type="button" data-ov="pressure" aria-pressed="false">Pressure</button></div>
+  <div class="wwrap"><iframe id="windy" title="Animated weather map" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  <p class="note" style="margin:10px 0 0">Animated map by <a href="https://www.windy.com" target="_blank" rel="noopener">Windy.com</a>, ECMWF forecast. It's a forecast picture, not official warnings.</p></div>
 </section>
 
 <section class="band" id="sea">
@@ -263,8 +277,8 @@ function trackStorm(ga,gl,gn){
     let mn=Infinity,k0=-1,sum=0,c=0;P.forEach((p,k)=>{const v=p[i];if(v==null)return;sum+=v;c++;if(v<mn){mn=v;k0=k}});
     if(k0<0)continue;const mean=sum/c;if(mn>1006.5||mean-mn<2.5){pts.push(null);continue}
     let wl=0,wa=0,wo=0,wk=0;P.forEach((p,k)=>{const v=p[i];if(v==null||Math.abs(gl[k]-gl[k0])>4||Math.abs(gn[k]-gn[k0])>4||v>mn+1.5)return;const w=mn+1.6-v;wl+=w*gl[k];wo+=w*gn[k];wa+=w});
-    const la=wl/wa,lo=wo/wa;W.forEach((w,k)=>{if(w[i]!=null&&Math.abs(gl[k]-la)<=3&&Math.abs(gn[k]-lo)<=3)wk=Math.max(wk,w[i])});
-    pts.push({t:T[i],lat:la,lon:lo,p:mn,kt:wk,cat:wk>=64?"Very severe cyclonic storm":wk>=48?"Severe cyclonic storm":wk>=34?"Cyclonic storm":wk>=28?"Deep depression":wk>=17?"Depression":"Low-pressure area"});
+    const la=wl/wa,lo=wo/wa;let r34=0;W.forEach((w,k)=>{if(w[i]==null)return;if(Math.abs(gl[k]-la)<=3&&Math.abs(gn[k]-lo)<=3)wk=Math.max(wk,w[i]);if(w[i]>=34&&Math.abs(gl[k]-la)<=6&&Math.abs(gn[k]-lo)<=6)r34=Math.max(r34,km(la,lo,gl[k],gn[k]))});
+    pts.push({t:T[i],lat:la,lon:lo,p:mn,kt:wk,r34,cat:wk>=64?"Very severe cyclonic storm":wk>=48?"Severe cyclonic storm":wk>=34?"Cyclonic storm":wk>=28?"Deep depression":wk>=17?"Depression":"Low-pressure area"});
   }
   const track=[];for(const p of pts){if(!p){if(track.length)break;continue}if(track.length){const q=track[track.length-1];if(km(q.lat,q.lon,p.lat,p.lon)>900)break}track.push(p)}
   return track.length?track:null;
@@ -304,32 +318,64 @@ function render(){
     <div class="row${d.id===sel?" sel":""}" tabindex="0" role="button" data-id="${esc(d.id)}">
       <b>${esc(d.name)}${d.id===home?" (my place)":""}</b><span class="lv L${d.level}">${NAMES[d.level]}</span>
       <small>${d.prim.haz.length?esc(d.prim.haz[0].name)+" from "+esc(fmt(d.prim.haz[0].t,d.reg)):"No hazards above threshold"}${d.max>d.level?" · one model reaches "+NAMES[d.max]:""} · ${Math.round(d.prim.rain72)} mm rain in 72 h</small></div>`).join("")).join("");
-  drawMap();detail();storms();sea();airports();
+  drawMap();detail();storms();sea();airports();windy();
 }
 document.addEventListener("click",e=>{const r=e.target.closest("[data-id]");if(r){sel=r.dataset.id;store.set("mv_sel",sel);const p=PLACES.find(x=>x[0]===sel);if(p&&p[5]!==region){region=p[5];$("region").value=region;store.set("mv_region",region)}render()}});
 document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.closest(".row");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();r.click()}});
 
 const ms=$("mapsvg");
+/* ---------- live satellite (EUMETSAT Meteosat Indian Ocean, every 15 min) ---------- */
+const SATN={ir108:"Meteosat infrared",wv062:"Meteosat water vapour",rgb_naturalenhncd:"Meteosat natural colour",off:""};
+let SAT=store.get("mv_sat")||"ir108",satKey="",satFrames=[],satIdx=0,satPlay=null,pbIdx=0,pbPlay=null;
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function satTimes(){const st=9e5,last=Math.floor((Date.now()-25*6e4)/st)*st;return Array.from({length:12},(_,i)=>last-(11-i)*st)}
+function satURL(b,t,w,h){return`https://view.eumetsat.int/geoserver/msg_iodc/wms?service=WMS&version=1.1.1&request=GetMap&layers=msg_iodc:${SAT}&styles=&srs=EPSG:4326&bbox=${b.map(v=>v.toFixed(3)).join(",")}&width=${w}&height=${h}&format=image/png&time=${new Date(t).toISOString().slice(0,19)}.000Z`}
+function satPrepare(b,w,h){const ts=satTimes(),key=[SAT,...b.map(v=>v.toFixed(2)),w,h,ts[11]].join("|");if(key===satKey)return;satKey=key;
+  satFrames=ts.map(t=>{const f={t,url:satURL(b,t,w,h),ok:false,bad:false},im=new Image();im.onload=()=>{f.ok=true;if(!satPlay)showSat()};im.onerror=()=>{f.bad=true;showSat()};im.src=f.url;return f})}
+function showSat(i){const el=document.getElementById("satimg"),lab=$("satlab");if(SAT==="off"){lab.textContent="";return}
+  const ok=satFrames.filter(f=>f.ok);if(!ok.length){lab.textContent=satFrames.length&&satFrames.every(f=>f.bad)?"Satellite image unavailable right now":"Loading satellite image…";return}
+  const f=i==null?ok[ok.length-1]:ok[i%ok.length];if(el)el.setAttribute("href",f.url);
+  lab.textContent=`${SATN[SAT]} · ${fmt(f.t,"MV")} Maldives time${i==null?" (latest)":""}`}
+function glyph(x,y,r,col){const a=r*.5,t=`M${a} 0 Q${r*1.15} ${-r*.15} ${r*.8} ${-r*1.05}`;
+  return`<g transform="translate(${x} ${y})"><g><circle r="${a}" fill="${col}" stroke="#fff" stroke-width="2"/><path d="${t}" fill="none" stroke="${col}" stroke-width="${r*.32}" stroke-linecap="round"/><path d="${t}" transform="rotate(180)" fill="none" stroke="${col}" stroke-width="${r*.32}" stroke-linecap="round"/><circle r="${a*.42}" fill="#fff"/>${RM?"":`<animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="3s" repeatCount="indefinite"/>`}</g></g>`}
+
 function drawMap(){
   const W=ms.clientWidth,H=ms.clientHeight;if(!W||!DATA.length)return;
   const [la0,la1,lo0,lo1]=view==="wide"?VIEWS.wide:VIEWS[region],s=Math.min((W-20)/(lo1-lo0),(H-20)/(la1-la0));
   const ox=(W-(lo1-lo0)*s)/2-(view==="close"&&region==="MV"?W*.12:0),oy=(H-(la1-la0)*s)/2;
-  const X=lo=>ox+(lo-lo0)*s,Y=la=>oy+(la1-la)*s,col=["var(--ok)","var(--w)","var(--y)","var(--o)","var(--r)"];
-  let o=`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#ffffff30" stroke-dasharray="4 6"/><text x="8" y="${Y(0)-6}" style="fill:#ffffff80">Equator</text>`;
-  o+=LAND.map(poly=>`<polygon points="${poly.map(p=>X(p[1])+","+Y(p[0])).join(" ")}" fill="var(--sand)" stroke="#00000030"/>`).join("");
-  if(view==="wide")o+=`<text x="${X(77.2)}" y="${Y(13.5)}" style="fill:#5b5340">India</text><text x="${X(79.4)}" y="${Y(8.2)}" style="fill:#e9f6f7" text-anchor="end">Sri Lanka</text><text x="${X(72.2)}" y="${Y(6.2)}" text-anchor="end">Maldives</text>`;
-  if(STORM){o+=`<polyline points="${STORM.map(p=>X(p.lon)+","+Y(p.lat)).join(" ")}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/>`;
-    let lx=-1e9,ly=-1e9;o+=STORM.map((p,i)=>{if(i%2)return"";const x=X(p.lon),y=Y(p.lat);let lab="";
+  const X=lo=>ox+(lo-lo0)*s,Y=la=>oy+(la1-la)*s,col=["var(--ok)","var(--w)","var(--y)","var(--o)","var(--r)"],sat=SAT!=="off";
+  let o="";
+  if(sat){const b=[lo0-ox/s,la1-(H-oy)/s,lo0+(W-ox)/s,la1+oy/s],w=Math.min(1024,Math.round(W*1.6)),h=Math.round(w*H/W);satPrepare(b,w,h);
+    o+=`<image id="satimg" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" href=""/>`}
+  o+=`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#ffffff40" stroke-dasharray="4 6"/><text x="8" y="${Y(0)-6}" style="fill:#ffffffb0">Equator</text>`;
+  o+=LAND.map(poly=>`<polygon points="${poly.map(p=>X(p[1])+","+Y(p[0])).join(" ")}" fill="${sat?"none":"var(--sand)"}" stroke="${sat?"#ffe7a6":"#00000030"}" stroke-width="${sat?1.5:1}"/>`).join("");
+  if(view==="wide")o+=`<text x="${X(77.2)}" y="${Y(13.5)}"${sat?"":' style="fill:#5b5340"'}>India</text><text x="${X(79.4)}" y="${Y(8.2)}" text-anchor="end">Sri Lanka</text><text x="${X(72.2)}" y="${Y(6.2)}" text-anchor="end">Maldives</text>`;
+  if(STORM){pbIdx=Math.min(pbIdx,STORM.length-1);
+    o+=`<polyline points="${STORM.map(p=>X(p.lon)+","+Y(p.lat)).join(" ")}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/>`;
+    let lx=-1e9,ly=-1e9;o+=STORM.map((p,i)=>{if(i%2||i===pbIdx)return"";const x=X(p.lon),y=Y(p.lat);let lab="";
       if(view==="wide"&&i&&i%4===0&&Math.hypot(x-lx,y-ly)>46){lab=`<text x="${x}" y="${y+(i%8?18:-10)}" text-anchor="middle" style="font-size:11px">${esc(new Date(p.t).toLocaleString("en-GB",{timeZone:TZ.MV,weekday:"short",hour:"2-digit",hour12:false}).replace(",",""))}h</text>`;lx=x;ly=y}
-      return`<circle cx="${x}" cy="${y}" r="${i?4:9}" fill="${p.kt>=34?"var(--r)":"var(--o)"}" stroke="#fff" stroke-width="2"/>${lab}`}).join("");
-    const p=STORM[0];o+=`<text x="${X(p.lon)}" y="${Y(p.lat)-16}" text-anchor="${view==="wide"?"start":"end"}" style="font-weight:800">${esc(p.cat)} now</text>`}
-  if(OFFICIAL&&OFFICIAL.events)o+=OFFICIAL.events.map(e=>`<rect x="${X(e.lon)-6}" y="${Y(e.lat)-6}" width="12" height="12" transform="rotate(45 ${X(e.lon)} ${Y(e.lat)})" fill="var(--r)" stroke="#fff"/><text x="${X(e.lon)+10}" y="${Y(e.lat)+22}" style="font-size:11px">${esc(e.name)} (official)</text>`).join("");
+      return`<circle cx="${x}" cy="${y}" r="4" fill="${p.kt>=34?"var(--r)":"var(--o)"}" stroke="#fff" stroke-width="2"/>${lab}`}).join("");
+    const p=STORM[pbIdx],x=X(p.lon),y=Y(p.lat),gc=p.kt>=34?"var(--r)":"var(--o)";
+    if(p.r34)o+=`<circle cx="${x}" cy="${y}" r="${p.r34/111*s}" fill="#d62f2f22" stroke="#ff8a80" stroke-width="1.5" stroke-dasharray="3 4"/>`;
+    o+=glyph(x,y,view==="wide"?13:18,gc)+`<text x="${x}" y="${y-24}" text-anchor="${view==="wide"?"start":"end"}" style="font-weight:800">${esc(stormName())} ${pbIdx?"· "+esc(fmt(p.t,"MV")):"now"}</text>`}
+  if(OFFICIAL&&OFFICIAL.events)o+=OFFICIAL.events.map(e=>`<rect x="${X(e.lon)-6}" y="${Y(e.lat)-6}" width="12" height="12" transform="rotate(45 ${X(e.lon)} ${Y(e.lat)})" fill="var(--r)" stroke="#fff"/><text x="${X(e.lon)+10}" y="${Y(e.lat)+22}" style="font-size:11px">${esc(e.name)} (official position)</text>`).join("");
   const show=view==="wide"?DATA:DATA.filter(d=>d.reg===region);
   o+=show.map(d=>{const cx=X(d.lon),cy=Y(d.lat),on=d.id===sel,r=view==="wide"?(on?8:5):(on?16:12);return`<g data-id="${esc(d.id)}" style="cursor:pointer">
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="${col[d.level]}" stroke="${on?"#fff":"#00000040"}" stroke-width="${on?3:1}"/>
-    ${view==="close"?`<circle cx="${cx-3}" cy="${cy-3}" r="4" fill="#ffffff70"/><text x="${cx+20}" y="${cy+4}"${d.reg==="LK"?' style="fill:#3d3626"':""}>${esc(W<320?d.id:d.name)}</text>`:""}</g>`}).join("");
-  ms.innerHTML=o;
+    ${view==="close"?`<circle cx="${cx-3}" cy="${cy-3}" r="4" fill="#ffffff70"/><text x="${cx+20}" y="${cy+4}"${d.reg==="LK"&&!sat?' style="fill:#3d3626"':""}>${esc(W<320?d.id:d.name)}</text>`:""}</g>`}).join("");
+  ms.innerHTML=o;showSat(satPlay?satIdx:null);pbUI();
 }
+function stormName(){const e=OFFICIAL&&OFFICIAL.events&&STORM&&OFFICIAL.events.find(e=>km(e.lat,e.lon,STORM[0].lat,STORM[0].lon)<600);return e&&e.name?e.name:STORM[pbIdx].cat}
+function pbUI(){const row=$("pbrow");if(!STORM){row.hidden=true;return}row.hidden=false;const r=$("pb");r.max=STORM.length-1;r.value=pbIdx;
+  const p=STORM[pbIdx],d=DATA.find(x=>x.id===($("home").value||"K"));
+  $("pbtxt").textContent=`${pbIdx?fmt(p.t,"MV"):"Now"}: ${p.cat}, ~${Math.round(p.kt)} kt, ${Math.round(km(d.lat,d.lon,p.lat,p.lon)/10)*10} km from ${d.name}`}
+$("pb").oninput=e=>{pbIdx=+e.target.value;drawMap()};
+$("pbplay").onclick=()=>{if(pbPlay){clearInterval(pbPlay);pbPlay=null;$("pbplay").textContent="Play forecast path";return}
+  if(view!=="wide"){view="wide";render()}$("pbplay").textContent="Pause";pbIdx=0;drawMap();
+  pbPlay=setInterval(()=>{if(!STORM||pbIdx>=STORM.length-1){clearInterval(pbPlay);pbPlay=null;$("pbplay").textContent="Play forecast path";return}pbIdx++;drawMap()},700)};
+$("sat").value=SAT;$("sat").onchange=e=>{SAT=e.target.value;store.set("mv_sat",SAT);satKey="";drawMap()};
+$("satplay").onclick=()=>{if(satPlay){clearInterval(satPlay);satPlay=null;$("satplay").textContent="Play last 3 hours";showSat();return}
+  if(SAT==="off")return;$("satplay").textContent="Stop";satIdx=0;satPlay=setInterval(()=>{satIdx++;showSat(satIdx)},450)};
 const ro=new ResizeObserver(drawMap);ro.observe(ms);
 
 const WX={TS:"thunderstorm",SH:"showers",RA:"rain",DZ:"drizzle",HZ:"haze",BR:"mist",FG:"fog",SQ:"squalls",GR:"hail",FU:"smoke",DU:"dust"};
@@ -366,6 +412,11 @@ function detail(){
   draw();new ResizeObserver(draw).observe(sv);
 }
 
+let OV="wind",wsrc="";
+function windy(){const c=STORM?STORM[0]:{lat:4.2,lon:75},m=DATA.find(x=>x.id===($("home").value||"K"));
+  const u=`https://embed.windy.com/embed2.html?lat=${c.lat.toFixed(1)}&lon=${((c.lon+m.lon)/2).toFixed(1)}&detailLat=${m.lat}&detailLon=${m.lon}&zoom=5&level=surface&overlay=${OV}&product=${OV==="waves"?"ecmwfWaves":"ecmwf"}&menu=&message=true&marker=true&calendar=now&pressure=true&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1`;
+  if(u!==wsrc){wsrc=u;$("windy").src=u}}
+document.querySelectorAll("#wtabs button").forEach(b=>b.onclick=()=>{OV=b.dataset.ov;document.querySelectorAll("#wtabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));windy()});
 function storms(){
   const off=OFFICIAL&&OFFICIAL.events;
   $("official").innerHTML=off?(off.length?`<h3 style="font-size:17px;margin-bottom:6px">Official systems (GDACS)</h3>`+off.map(e=>`<p style="margin:4px 0"><span class="lv ${e.alertlevel==="Red"?"L4":e.alertlevel==="Orange"?"L3":"L1"}">${esc(e.alertlevel||"Green")}</span> <b>${esc(e.name)}</b> <span class="note">${esc(e.severity||"")} · updated ${esc(e.to||"")}</span></p>`).join(""):`<p class="note">GDACS lists no active tropical cyclones in this area (checked ${esc(OFFICIAL.updated||"")}).</p>`):

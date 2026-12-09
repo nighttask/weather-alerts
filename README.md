@@ -3,7 +3,7 @@
 A free weather alert app for the Maldives and Sri Lanka. It includes:
 
 - forecast alert levels (White, Yellow, Orange, Red) for all 20 atolls and 8 Sri Lankan areas, cross-checked across three forecast models (ECMWF, GFS, ICON)
-- a storm tracker for nearby depressions and cyclones
+- a storm tracker for nearby depressions and cyclones, with a live Meteosat satellite image (every 15 minutes), a 3-hour satellite loop, an animated forecast storm path, and an embedded Windy animated wind, rain, wave and pressure map
 - a 48-hour sea travel outlook for common speedboat routes
 - airport weather reports (METAR)
 - installs on your phone like a normal app, and still opens offline with the last forecast
@@ -33,3 +33,5 @@ Notifications appear while the app is open or running in the background. For ale
 - Forecasts and marine data: Open-Meteo (open-meteo.com), free for non-commercial use
 - Airport reports: NOAA Aviation Weather Center (aviationweather.gov)
 - Official cyclone events: GDACS (gdacs.org)
+- Satellite images: EUMETSAT Meteosat Indian Ocean coverage (view.eumetsat.int)
+- Animated map: Windy.com embed
