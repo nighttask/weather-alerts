@@ -139,10 +139,21 @@ ROW = re.compile(r"(\d{2})\.(\d{2})\.(\d{2})\s*/\s*(\d{2})(\d{2})\s+(-?\d+(?:\.\
                  r"(\d+)\s*-\s*(\d+)\s+gusting\s+to\s+(\d+)\s+(" + CATS.replace(" ", r"\s+") + r")", re.I)
 
 
-def get_bytes(url):
-    req = urllib.request.Request(url, headers={**UA, "Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read()
+BROWSER = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+           "Accept": "text/html,application/pdf,*/*", "Accept-Language": "en-IN,en;q=0.9", "Referer": "https://mausam.imd.gov.in/"}
+
+
+def get_bytes(url, tries=3):
+    import time
+    for k in range(tries):
+        try:
+            req = urllib.request.Request(url, headers=BROWSER)
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read()
+        except Exception:
+            if k == tries - 1:
+                raise
+            time.sleep(5 * (k + 1))
 
 
 def parse_imd_text(text):
@@ -204,8 +215,9 @@ def main():
         print("GDACS step failed:", e, file=sys.stderr)
     try:
         write("imd.json", {"updated": now, **imd()})
-    except Exception as e:
+    except Exception as e:  # keep a record so the app (and you) can see why
         print("IMD step failed:", e, file=sys.stderr)
+        write("imd.json", {"updated": now, "advisory": None, "track": [], "error": f"{type(e).__name__}: {e}"[:300]})
 
 
 if __name__ == "__main__":
