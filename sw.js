@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached; forecasts and data use the network first
 // and fall back to the last saved copy when offline.
-const CACHE = "mv-alerts-v3";
+const CACHE = "mv-alerts-v4";
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

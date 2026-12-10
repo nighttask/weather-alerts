@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Maldives Weather Alerts</title>
-<meta name="claude:search" content="A live weather alert monitor for the Maldives and Sri Lanka that grades forecast hazards as white, yellow, orange or red, compares three forecast models, tracks nearby storms with live satellite images and an animated storm path, rates sea travel routes, and shows airport weather reports. Works like a storm warning dashboard, cyclone tracker and marine forecast in one.">
+<meta name="claude:search" content="A live weather alert monitor for the Maldives and Sri Lanka that grades forecast hazards as white, yellow, orange or red, compares three forecast models, shows the official IMD cyclone track and cone, tracks nearby storms with live satellite images and an animated storm path, rates sea travel routes, and shows airport weather reports. Works like a storm warning dashboard, cyclone tracker and marine forecast in one.">
 <meta name="theme-color" content="#0b5d6b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -102,7 +102,7 @@ main{max-width:1240px;margin:auto;padding:20px max(5vw,16px) 8px;display:grid;gr
     <div class="mapbox" aria-label="Map coloured by alert level"><svg id="mapsvg"></svg><div class="satlab" id="satlab"></div></div>
     <div class="mctl"><select id="sat" aria-label="Satellite layer"><option value="ir108">Satellite: infrared</option><option value="wv062">Satellite: water vapour</option><option value="rgb_naturalenhncd">Satellite: natural colour (day)</option><option value="off">Satellite: off</option></select><button id="satplay" type="button">Play last 3 hours</button></div>
     <div class="mctl" id="pbrow" hidden><button id="pbplay" type="button">Play forecast path</button><input id="pb" type="range" min="0" max="0" value="0" aria-label="Storm forecast time"><span id="pbtxt" class="note"></span></div>
-    <div class="legend"><span class="lv L0">No alert</span><span class="lv L1">White</span><span class="lv L2">Yellow</span><span class="lv L3">Orange</span><span class="lv L4">Red</span><span>· dashed line: forecast storm track</span></div>
+    <div class="legend"><span class="lv L0">No alert</span><span class="lv L1">White</span><span class="lv L2">Yellow</span><span class="lv L3">Orange</span><span class="lv L4">Red</span><span>· yellow line and cone: IMD official track · dashed: model path</span></div>
   </section>
   <section class="side">
     <div class="panel" id="detail"><h2>Select a place</h2><p class="note">Tap a place on the map or in the list to see its 72-hour outlook.</p></div>
@@ -126,10 +126,11 @@ td.n,th.n{text-align:right;white-space:nowrap}
 </style>
 <section class="band" id="storms">
   <h2>Storm tracker</h2>
-  <p>Low-pressure systems in the central Indian Ocean, followed through the forecast by finding the lowest sea-level pressure on a 2° grid. Model winds near storms usually run low, so treat categories as estimates.</p>
-  <div class="panel"><p class="storm-sum" id="stormSum">Scanning the region…</p><div class="scroll"><table class="stack" id="stormTbl"></table></div>
+  <p>The official forecast track from the India Meteorological Department (RSMC New Delhi, the WMO cyclone centre for this ocean), read from its latest advisory every 30 minutes. When IMD has no active storm, the app follows low-pressure systems in the forecast models instead.</p>
+  <div class="panel"><p class="note" id="imdNote" style="margin:0 0 8px"></p><p class="storm-sum" id="stormSum">Scanning the region…</p><div class="scroll"><table class="stack" id="stormTbl"></table></div>
+  <details style="margin-top:12px"><summary class="note">Compare with the model-tracked path</summary><div class="scroll"><table class="stack" id="modelTbl"></table></div></details>
   <div id="official" style="margin-top:14px"></div>
-  <p class="note" style="margin:12px 0 0">Official cyclone advisories for this area: <a href="https://mausam.imd.gov.in" target="_blank" rel="noopener">India Meteorological Department (RSMC New Delhi)</a> · <a href="https://www.metoc.navy.mil/jtwc/jtwc.html" target="_blank" rel="noopener">JTWC</a> · <a href="https://www.gdacs.org" target="_blank" rel="noopener">GDACS</a> · <a href="https://www.meteo.gov.lk" target="_blank" rel="noopener">Sri Lanka Dept. of Meteorology</a></p></div>
+  <p class="note" style="margin:12px 0 0">Official cyclone advisories for this area: <a href="https://mausam.imd.gov.in/responsive/cyclone_bulletin_archive.php?id=1" target="_blank" rel="noopener">IMD cyclone advisories (RSMC New Delhi)</a> · <a href="https://www.metoc.navy.mil/jtwc/jtwc.html" target="_blank" rel="noopener">JTWC</a> · <a href="https://www.gdacs.org" target="_blank" rel="noopener">GDACS</a> · <a href="https://www.meteo.gov.lk" target="_blank" rel="noopener">Sri Lanka Dept. of Meteorology</a></p></div>
 </section>
 
 <section class="band" id="live">
@@ -156,7 +157,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <section class="band" id="about" style="padding-bottom:48px">
   <div class="panel note">
     <h3 style="font-size:17px;color:var(--ink);margin-bottom:6px">About these alerts</h3>
-    Levels are computed automatically from the ECMWF, GFS and ICON forecast models via Open-Meteo and are <strong>not official warnings</strong>. The headline level is the one at least two of the three models reach; "could reach" shows the most any single model predicts. Always follow the Maldives Meteorological Service (<a href="https://www.meteorology.gov.mv" target="_blank" rel="noopener">meteorology.gov.mv</a>, @MetMaldives) and Sri Lanka's Department of Meteorology.
+    Levels are computed automatically from the ECMWF, GFS and ICON forecast models via Open-Meteo and are <strong>not official warnings</strong>. Storm tracks come from IMD advisories (the yellow cone shows typical forecast error, about 90 km at 24 hours and 200 km at 72 hours; it is not an official cone). The headline level is the one at least two of the three models reach; "could reach" shows the most any single model predicts. Always follow the Maldives Meteorological Service (<a href="https://www.meteorology.gov.mv" target="_blank" rel="noopener">meteorology.gov.mv</a>, @MetMaldives) and Sri Lanka's Department of Meteorology.
     <details style="margin-top:8px"><summary>Thresholds used</summary>
     <p>White: mean wind 23+ mph, 50+ mm rain in 24 h, thunderstorms, or waves 2+ m.<br>
     Yellow: mean wind 30+ mph, gusts 45+ mph, 30+ mm in 1 h or 80+ mm in 24 h, severe thunderstorms, or waves 2.5+ m.<br>
@@ -190,7 +191,7 @@ const TZ={MV:"Indian/Maldives",LK:"Asia/Colombo"};
 const NAMES=["No alert","White","Yellow","Orange","Red"];
 const LAND=[[[9.83,80.25],[9.5,80.6],[8.95,81.15],[8.5,81.25],[7.95,81.6],[7.3,81.85],[6.75,81.85],[6.4,81.7],[6.1,81.25],[5.92,80.6],[6.03,80.22],[6.5,80.0],[6.93,79.85],[7.5,79.8],[8.1,79.75],[8.6,79.9],[9.0,79.95],[9.45,80.05],[9.7,80.0]],
 [[17,73.3],[16,73.4],[15,73.9],[14,74.4],[13,74.75],[12,75],[11,75.8],[10,76.2],[9,76.5],[8.3,77.1],[8.08,77.55],[8.8,78.2],[9.3,79.0],[10.3,79.3],[11,79.8],[12,79.9],[13,80.3],[14,80.15],[15,80.1],[16,81.2],[17,82.3],[17,73.3]]];
-const VIEWS={MV:[-1.3,7.6,71.9,75.2],LK:[5.6,10.1,79.2,82.4],wide:[-6,16,64,90]};
+const VIEWS={MV:[-1.3,7.6,71.9,75.2],LK:[5.6,10.1,79.2,82.4],wide:[-6,16,60,90]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -201,7 +202,7 @@ const bearing=(a,b,c,d)=>{const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),
 const compass=b=>["north","north-northeast","northeast","east-northeast","east","east-southeast","southeast","south-southeast","south","south-southwest","southwest","west-southwest","west","west-northwest","northwest","north-northwest"][Math.round(b/22.5)%16];
 
 let region=store.get("mv_region")||"MV",view="close",sel=store.get("mv_sel")||"K",prevLevels={};
-let DATA=[],STORM=null,OFFICIAL=null,OBS=null,SEA=null;
+let DATA=[],STORM=null,OFFICIAL=null,OBS=null,SEA=null,IMD=null,OFFT=null,PATH=null;
 try{prevLevels=JSON.parse(store.get("mv_prev")||"{}")}catch(e){}
 $("region").value=region;
 function fillHome(){const h=store.get("mv_home")||"";$("home").innerHTML=`<option value="">My place: none</option>`+PLACES.map(p=>`<option value="${p[0]}">My place: ${esc(p[1])}</option>`).join("");$("home").value=h}
@@ -249,8 +250,8 @@ async function load(){
     getJSON(`${mm}?${q([...PLACES.map(p=>p[3]),...rpts.map(p=>p[0])],[...PLACES.map(p=>p[4]),...rpts.map(p=>p[1])])}&hourly=wave_height,wave_period,swell_wave_height&timezone=GMT&forecast_days=4`),
     getJSON(`${om}?${q(mid.map(p=>p[0]),mid.map(p=>p[1]))}&hourly=wind_speed_10m,wind_gusts_10m&wind_speed_unit=mph&timezone=GMT&forecast_days=3`),
     getJSON(`${om}?${q(gl,gn)}&hourly=pressure_msl,wind_speed_10m&wind_speed_unit=kn&timezone=GMT&forecast_days=4`),
-    getJSON("data/obs.json",10000),getJSON("data/storms.json",10000)]);
-  const [F,M,RW,G,O,S]=reqs.map(r=>r.status==="fulfilled"?r.value:null);
+    getJSON("data/obs.json",10000),getJSON("data/storms.json",10000),getJSON("data/imd.json",10000)]);
+  const [F,M,RW,G,O,S,I]=reqs.map(r=>r.status==="fulfilled"?r.value:null);
   if(!F){$("stat").textContent="Could not reach the forecast service ("+(reqs[0].reason?.message||"error")+"). Showing nothing new; retrying in 5 minutes.";$("head").textContent=DATA.length?$("head").textContent:"Forecasts unavailable right now";$("refresh").disabled=false;setTimeout(load,5*60e3);return}
   const fa=arr(F),ma=M?arr(M):[];
   DATA=PLACES.map((p,k)=>{
@@ -264,7 +265,7 @@ async function load(){
     return{id:p[0],name:p[1],sub:p[2],lat:p[3],lon:p[4],reg:p[5],grp:p[6],T,i0,n,runs,prim,level,max,conf:runs.length<2?"one model":spread===0?"High":spread===1?"Medium":"Low"};
   });
   SEA=buildSea(ma.slice(PLACES.length),RW?arr(RW):null);
-  STORM=G?trackStorm(arr(G),gl,gn):null;OFFICIAL=S;OBS=O;
+  STORM=G?trackStorm(arr(G),gl,gn):null;OFFICIAL=S;OBS=O;IMD=I;buildPath();
   $("stat").textContent="Updated "+new Date().toLocaleTimeString("en-GB",{timeZone:TZ.MV,hour:"2-digit",minute:"2-digit"})+" Maldives time · refreshes every 30 minutes"+(navigator.onLine===false?" · offline copy":"");
   $("refresh").disabled=false;checkRises();render();
 }
@@ -324,6 +325,25 @@ document.addEventListener("click",e=>{const r=e.target.closest("[data-id]");if(r
 document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.closest(".row");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();r.click()}});
 
 const ms=$("mapsvg");
+/* ---------- official IMD track (RSMC New Delhi) ---------- */
+const errKm=h=>40+2.2*Math.max(0,h);  // typical official track error, grows with lead time
+function buildPath(){
+  OFFT=null;const tr=IMD&&IMD.track;
+  if(tr&&tr.length>1){const pts=tr.map(p=>({t:toMs(p.t),lat:+p.lat,lon:+p.lon,kt:p.wmax/1.852,kmh:`${p.wmin}–${p.wmax}`,gust:p.gust,cat:p.cat})).filter(p=>isFinite(p.lat)&&isFinite(p.lon));
+    if(pts.length>1&&pts[pts.length-1].t>Date.now())OFFT=pts}
+  if(OFFT){const t0=Math.max(OFFT[0].t,Math.floor(Date.now()/36e5)*36e5),end=OFFT[OFFT.length-1].t;PATH=[];
+    for(let t=t0;t<=end;t+=3*36e5){let j=OFFT.findIndex(p=>p.t>=t);if(j<0)break;const b=OFFT[j],a=OFFT[Math.max(0,j-1)],f=b.t===a.t?1:(t-a.t)/(b.t-a.t);
+      PATH.push({t,lat:a.lat+(b.lat-a.lat)*f,lon:a.lon+(b.lon-a.lon)*f,kt:a.kt+(b.kt-a.kt)*f,kmh:(f<.5?a:b).kmh,cat:(f<.5?a:b).cat,src:"IMD"})}
+    if(!PATH.length)PATH=null}
+  else PATH=STORM?STORM.map(p=>({...p,src:"model"})):null;
+  if(PATH)pbIdx=Math.min(pbIdx,PATH.length-1);
+}
+function conePoly(X,Y,s){const P=OFFT,t0=P[0].t,L=[],Rr=[];
+  P.forEach((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let dx=(b.lon-a.lon),dy=(b.lat-a.lat);const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;
+    const r=errKm((p.t-t0)/36e5)/111;L.push([p.lon-dy*r,p.lat+dx*r]);Rr.push([p.lon+dy*r,p.lat-dx*r])});
+  const e=P[P.length-1],re=errKm((e.t-t0)/36e5)/111*s;
+  return`<polygon points="${[...L,...Rr.reverse()].map(q=>X(q[0])+","+Y(q[1])).join(" ")}" fill="#ffd34d26" stroke="#ffd34d90" stroke-width="1"/><circle cx="${X(e.lon)}" cy="${Y(e.lat)}" r="${re}" fill="#ffd34d26" stroke="#ffd34d90"/>`}
+
 /* ---------- live satellite (EUMETSAT Meteosat Indian Ocean, every 15 min) ---------- */
 const SATN={ir108:"Meteosat infrared",wv062:"Meteosat water vapour",rgb_naturalenhncd:"Meteosat natural colour",off:""};
 let SAT=store.get("mv_sat")||"ir108",satKey="",satFrames=[],satIdx=0,satPlay=null,pbIdx=0,pbPlay=null;
@@ -350,12 +370,15 @@ function drawMap(){
   o+=`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#ffffff40" stroke-dasharray="4 6"/><text x="8" y="${Y(0)-6}" style="fill:#ffffffb0">Equator</text>`;
   o+=LAND.map(poly=>`<polygon points="${poly.map(p=>X(p[1])+","+Y(p[0])).join(" ")}" fill="${sat?"none":"var(--sand)"}" stroke="${sat?"#ffe7a6":"#00000030"}" stroke-width="${sat?1.5:1}"/>`).join("");
   if(view==="wide")o+=`<text x="${X(77.2)}" y="${Y(13.5)}"${sat?"":' style="fill:#5b5340"'}>India</text><text x="${X(79.4)}" y="${Y(8.2)}" text-anchor="end">Sri Lanka</text><text x="${X(72.2)}" y="${Y(6.2)}" text-anchor="end">Maldives</text>`;
-  if(STORM){pbIdx=Math.min(pbIdx,STORM.length-1);
-    o+=`<polyline points="${STORM.map(p=>X(p.lon)+","+Y(p.lat)).join(" ")}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/>`;
-    let lx=-1e9,ly=-1e9;o+=STORM.map((p,i)=>{if(i%2||i===pbIdx)return"";const x=X(p.lon),y=Y(p.lat);let lab="";
-      if(view==="wide"&&i&&i%4===0&&Math.hypot(x-lx,y-ly)>46){lab=`<text x="${x}" y="${y+(i%8?18:-10)}" text-anchor="middle" style="font-size:11px">${esc(new Date(p.t).toLocaleString("en-GB",{timeZone:TZ.MV,weekday:"short",hour:"2-digit",hour12:false}).replace(",",""))}h</text>`;lx=x;ly=y}
-      return`<circle cx="${x}" cy="${y}" r="4" fill="${p.kt>=34?"var(--r)":"var(--o)"}" stroke="#fff" stroke-width="2"/>${lab}`}).join("");
-    const p=STORM[pbIdx],x=X(p.lon),y=Y(p.lat),gc=p.kt>=34?"var(--r)":"var(--o)";
+  const lab=(x,y,t,dy)=>`<text x="${x}" y="${y+dy}" text-anchor="middle" style="font-size:11px">${esc(new Date(t).toLocaleString("en-GB",{timeZone:TZ.MV,weekday:"short",hour:"2-digit",hour12:false}).replace(",",""))}h</text>`;
+  if(STORM)o+=`<polyline points="${STORM.map(p=>X(p.lon)+","+Y(p.lat)).join(" ")}" fill="none" stroke="#ffffff${OFFT?"90":""}" stroke-width="${OFFT?1.5:2}" stroke-dasharray="6 5"/>`;
+  if(OFFT){o+=conePoly(X,Y,s)+`<polyline points="${OFFT.map(p=>X(p.lon)+","+Y(p.lat)).join(" ")}" fill="none" stroke="#ffd34d" stroke-width="3"/>`;
+    let lx=-1e9,ly=-1e9;o+=OFFT.map((p,i)=>{const x=X(p.lon),y=Y(p.lat);let t="";if(view==="wide"&&i&&Math.hypot(x-lx,y-ly)>50){t=lab(x,y,p.t,i%2?20:-12);lx=x;ly=y}
+      return`<circle cx="${x}" cy="${y}" r="4.5" fill="${p.kt>=34?"var(--r)":"var(--o)"}" stroke="#ffd34d" stroke-width="2"/>${t}`}).join("")}
+  else if(STORM){let lx=-1e9,ly=-1e9;o+=STORM.map((p,i)=>{if(i%2||i===pbIdx)return"";const x=X(p.lon),y=Y(p.lat);let t="";
+      if(view==="wide"&&i&&i%4===0&&Math.hypot(x-lx,y-ly)>46){t=lab(x,y,p.t,i%8?18:-10);lx=x;ly=y}
+      return`<circle cx="${x}" cy="${y}" r="4" fill="${p.kt>=34?"var(--r)":"var(--o)"}" stroke="#fff" stroke-width="2"/>${t}`}).join("")}
+  if(PATH){pbIdx=Math.min(pbIdx,PATH.length-1);const p=PATH[pbIdx],x=X(p.lon),y=Y(p.lat),gc=p.kt>=34?"var(--r)":"var(--o)";
     if(p.r34)o+=`<circle cx="${x}" cy="${y}" r="${p.r34/111*s}" fill="#d62f2f22" stroke="#ff8a80" stroke-width="1.5" stroke-dasharray="3 4"/>`;
     o+=glyph(x,y,view==="wide"?13:18,gc)+`<text x="${x}" y="${y-24}" text-anchor="${view==="wide"?"start":"end"}" style="font-weight:800">${esc(stormName())} ${pbIdx?"· "+esc(fmt(p.t,"MV")):"now"}</text>`}
   if(OFFICIAL&&OFFICIAL.events)o+=OFFICIAL.events.map(e=>`<rect x="${X(e.lon)-6}" y="${Y(e.lat)-6}" width="12" height="12" transform="rotate(45 ${X(e.lon)} ${Y(e.lat)})" fill="var(--r)" stroke="#fff"/><text x="${X(e.lon)+10}" y="${Y(e.lat)+22}" style="font-size:11px">${esc(e.name)} (official position)</text>`).join("");
@@ -365,14 +388,14 @@ function drawMap(){
     ${view==="close"?`<circle cx="${cx-3}" cy="${cy-3}" r="4" fill="#ffffff70"/><text x="${cx+20}" y="${cy+4}"${d.reg==="LK"&&!sat?' style="fill:#3d3626"':""}>${esc(W<320?d.id:d.name)}</text>`:""}</g>`}).join("");
   ms.innerHTML=o;showSat(satPlay?satIdx:null);pbUI();
 }
-function stormName(){const e=OFFICIAL&&OFFICIAL.events&&STORM&&OFFICIAL.events.find(e=>km(e.lat,e.lon,STORM[0].lat,STORM[0].lon)<600);return e&&e.name?e.name:STORM[pbIdx].cat}
-function pbUI(){const row=$("pbrow");if(!STORM){row.hidden=true;return}row.hidden=false;const r=$("pb");r.max=STORM.length-1;r.value=pbIdx;
-  const p=STORM[pbIdx],d=DATA.find(x=>x.id===($("home").value||"K"));
-  $("pbtxt").textContent=`${pbIdx?fmt(p.t,"MV"):"Now"}: ${p.cat}, ~${Math.round(p.kt)} kt, ${Math.round(km(d.lat,d.lon,p.lat,p.lon)/10)*10} km from ${d.name}`}
+function stormName(){if(OFFT&&IMD.advisory&&IMD.advisory.name)return IMD.advisory.name;const e=OFFICIAL&&OFFICIAL.events&&PATH&&OFFICIAL.events.find(e=>km(e.lat,e.lon,PATH[0].lat,PATH[0].lon)<600);return e&&e.name?e.name:PATH[pbIdx].cat}
+function pbUI(){const row=$("pbrow");if(!PATH){row.hidden=true;return}row.hidden=false;const r=$("pb");r.max=PATH.length-1;r.value=pbIdx;
+  const p=PATH[pbIdx],d0=DATA.find(x=>x.id===($("home").value||"K")),d={...d0,name:d0.id==="K"?"Malé":d0.name};
+  $("pbtxt").textContent=`${pbIdx?fmt(p.t,"MV"):"Now"}: ${p.cat}, ${p.kmh?p.kmh+" km/h":"~"+Math.round(p.kt)+" kt"}, ${Math.round(km(d.lat,d.lon,p.lat,p.lon)/10)*10} km from ${d.name} · ${p.src==="IMD"?"IMD official track":"model estimate"}`}
 $("pb").oninput=e=>{pbIdx=+e.target.value;drawMap()};
 $("pbplay").onclick=()=>{if(pbPlay){clearInterval(pbPlay);pbPlay=null;$("pbplay").textContent="Play forecast path";return}
   if(view!=="wide"){view="wide";render()}$("pbplay").textContent="Pause";pbIdx=0;drawMap();
-  pbPlay=setInterval(()=>{if(!STORM||pbIdx>=STORM.length-1){clearInterval(pbPlay);pbPlay=null;$("pbplay").textContent="Play forecast path";return}pbIdx++;drawMap()},700)};
+  pbPlay=setInterval(()=>{if(!PATH||pbIdx>=PATH.length-1){clearInterval(pbPlay);pbPlay=null;$("pbplay").textContent="Play forecast path";return}pbIdx++;drawMap()},700)};
 $("sat").value=SAT;$("sat").onchange=e=>{SAT=e.target.value;store.set("mv_sat",SAT);satKey="";drawMap()};
 $("satplay").onclick=()=>{if(satPlay){clearInterval(satPlay);satPlay=null;$("satplay").textContent="Play last 3 hours";showSat();return}
   if(SAT==="off")return;$("satplay").textContent="Stop";satIdx=0;satPlay=setInterval(()=>{satIdx++;showSat(satIdx)},450)};
@@ -385,7 +408,7 @@ function obsLine(s,reg){return`Measured at ${esc(s.name||s.id)}, ${esc(fmt(toMs(
 
 function detail(){
   const d=DATA.find(x=>x.id===sel)||DATA.find(x=>x.reg===region),pr=d.prim,s=pr.s,ob=nearestObs(d);
-  let closest="";if(STORM){let b=null;STORM.forEach(p=>{const k=km(d.lat,d.lon,p.lat,p.lon);if(!b||k<b.k)b={k,p}});closest=`<p class="note" style="margin:10px 0 0">Storm tracker: the ${esc(b.p.cat.toLowerCase())} passes closest to ${esc(d.name)} around ${esc(fmt(b.p.t,d.reg))}, about ${Math.round(b.k/10)*10} km away.</p>`}
+  let closest="";if(PATH){let b=null;PATH.forEach(p=>{const k=km(d.lat,d.lon,p.lat,p.lon);if(!b||k<b.k)b={k,p}});closest=`<p class="note" style="margin:10px 0 0">${PATH[0].src==="IMD"?"IMD official track":"Storm tracker (model)"}: ${esc(stormName())} passes closest to ${esc(d.name)} around ${esc(fmt(b.p.t,d.reg))}, about ${Math.round(b.k/10)*10} km from its centre.</p>`}
   $("detail").innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
     <h2 style="margin:0">${esc(d.name)} <span class="note">(${esc(d.sub)})</span></h2><span class="lv L${d.level}">${NAMES[d.level]}</span></div>
     <p class="note" style="margin:6px 0 0">Model agreement: <b>${esc(d.conf)}</b>${d.max>d.level?` · could reach ${NAMES[d.max]}`:""}</p>
@@ -413,7 +436,7 @@ function detail(){
 }
 
 let OV="wind",wsrc="";
-function windy(){const c=STORM?STORM[0]:{lat:4.2,lon:75},m=DATA.find(x=>x.id===($("home").value||"K"));
+function windy(){const c=PATH?PATH[0]:{lat:4.2,lon:75},m=DATA.find(x=>x.id===($("home").value||"K"));
   const u=`https://embed.windy.com/embed2.html?lat=${c.lat.toFixed(1)}&lon=${((c.lon+m.lon)/2).toFixed(1)}&detailLat=${m.lat}&detailLon=${m.lon}&zoom=5&level=surface&overlay=${OV}&product=${OV==="waves"?"ecmwfWaves":"ecmwf"}&menu=&message=true&marker=true&calendar=now&pressure=true&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1`;
   if(u!==wsrc){wsrc=u;$("windy").src=u}}
 document.querySelectorAll("#wtabs button").forEach(b=>b.onclick=()=>{OV=b.dataset.ov;document.querySelectorAll("#wtabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));windy()});
@@ -421,14 +444,24 @@ function storms(){
   const off=OFFICIAL&&OFFICIAL.events;
   $("official").innerHTML=off?(off.length?`<h3 style="font-size:17px;margin-bottom:6px">Official systems (GDACS)</h3>`+off.map(e=>`<p style="margin:4px 0"><span class="lv ${e.alertlevel==="Red"?"L4":e.alertlevel==="Orange"?"L3":"L1"}">${esc(e.alertlevel||"Green")}</span> <b>${esc(e.name)}</b> <span class="note">${esc(e.severity||"")} · updated ${esc(e.to||"")}</span></p>`).join(""):`<p class="note">GDACS lists no active tropical cyclones in this area (checked ${esc(OFFICIAL.updated||"")}).</p>`):
     `<p class="note">Official cyclone data from GDACS appears here when the app is hosted with its data job.</p>`;
+  const male=DATA.find(d=>d.id==="K"),me0=DATA.find(x=>x.id===($("home").value||"K")),me={...me0,name:me0.id==="K"?"Malé":me0.name};
+  const adv=IMD&&IMD.advisory;$("imdNote").innerHTML=adv?`Latest IMD advisory${adv.no?" No. "+esc(adv.no):""}${adv.based?", based on "+esc(fmt(toMs(adv.based),"MV"))+" Maldives time":""} · <a href="${/^https:\/\//.test(adv.url)?esc(adv.url):"#"}" target="_blank" rel="noopener">open the PDF</a>${OFFT?"":" · no active forecast track in it"}`:
+    IMD?"IMD: no cyclone advisories are listed right now.":"IMD's official track appears here when the app is hosted with its data job.";
+  if(OFFT){const a=OFFT[0],b=OFFT[1],nm=stormName();let cl=null;PATH.forEach(p=>{const k=km(me.lat,me.lon,p.lat,p.lon);if(!cl||k<cl.k)cl={k,p}});
+    $("stormSum").innerHTML=`<b>${esc(nm)}: ${esc(a.cat)}</b>, winds ${esc(a.kmh)} km/h gusting ${esc(a.gust)}, near ${a.lat.toFixed(1)}°N ${a.lon.toFixed(1)}°E at ${esc(fmt(a.t,"MV"))}. Moving ${compass(bearing(a.lat,a.lon,b.lat,b.lon))} at about ${Math.round(km(a.lat,a.lon,b.lat,b.lon)/((b.t-a.t)/36e5))} km/h. Official forecast: closest to ${esc(me.name)} about ${Math.round(cl.k/10)*10} km around ${esc(fmt(cl.p.t,"MV"))}.`;
+    $("stormTbl").innerHTML=`<thead><tr><th>Time (Maldives)</th><th>Position</th><th class="n">Wind (km/h)</th><th class="n">Gusts</th><th>Category</th><th class="n">From ${esc(me.name)}</th></tr></thead><tbody>`+
+      OFFT.map(p=>`<tr><td>${esc(fmt(p.t,"MV"))}</td><td>${p.lat.toFixed(1)}°N ${p.lon.toFixed(1)}°E</td><td class="n">${esc(p.kmh)}</td><td class="n">${esc(p.gust)}</td><td>${esc(p.cat)}</td><td class="n">${Math.round(km(me.lat,me.lon,p.lat,p.lon)/10)*10} km</td></tr>`).join("")+"</tbody>";
+    $("modelTbl").innerHTML=STORM?modelTable(male):"";return}
+  $("modelTbl").innerHTML="";
   if(!STORM){$("stormSum").textContent="No organised low-pressure system found in the region in the next 3½ days.";$("stormTbl").innerHTML="";return}
-  const a=STORM[0],b=STORM[Math.min(2,STORM.length-1)],male=DATA.find(d=>d.id==="K");
+  const b=STORM[Math.min(2,STORM.length-1)];
   let cl=null;STORM.forEach(p=>{const k=km(male.lat,male.lon,p.lat,p.lon);if(!cl||k<cl.k)cl={k,p}});
   const mv=STORM.length>1?` Moving ${compass(bearing(a.lat,a.lon,b.lat,b.lon))} at about ${Math.round(km(a.lat,a.lon,b.lat,b.lon)/((b.t-a.t)/36e5))} km/h.`:"";
   $("stormSum").innerHTML=`<b>${esc(a.cat)}</b> near ${a.lat.toFixed(1)}°N ${a.lon.toFixed(1)}°E, ${Math.round(a.p)} hPa, winds about ${Math.round(a.kt)} knots.${mv} Closest to Malé: about ${Math.round(cl.k/10)*10} km around ${esc(fmt(cl.p.t,"MV"))}.`;
-  $("stormTbl").innerHTML=`<thead><tr><th>Time (Maldives)</th><th>Position</th><th class="n">Pressure</th><th class="n">Wind</th><th>Category</th><th class="n">From Malé</th></tr></thead><tbody>`+
-    STORM.map(p=>`<tr><td>${esc(fmt(p.t,"MV"))}</td><td>${p.lat.toFixed(1)}°N ${p.lon.toFixed(1)}°E</td><td class="n">${Math.round(p.p)} hPa</td><td class="n">${Math.round(p.kt)} kt</td><td>${esc(p.cat)}</td><td class="n">${Math.round(km(male.lat,male.lon,p.lat,p.lon)/10)*10} km</td></tr>`).join("")+"</tbody>";
+  $("stormTbl").innerHTML=modelTable(male);
 }
+function modelTable(male){return`<thead><tr><th>Time (Maldives)</th><th>Position</th><th class="n">Pressure</th><th class="n">Wind</th><th>Category</th><th class="n">From Malé</th></tr></thead><tbody>`+
+    STORM.map(p=>`<tr><td>${esc(fmt(p.t,"MV"))}</td><td>${p.lat.toFixed(1)}°N ${p.lon.toFixed(1)}°E</td><td class="n">${Math.round(p.p)} hPa</td><td class="n">${Math.round(p.kt)} kt</td><td>${esc(p.cat)}</td><td class="n">${Math.round(km(male.lat,male.lon,p.lat,p.lon)/10)*10} km</td></tr>`).join("")+"</tbody>"}
 
 function sea(){
   if(!SEA){$("seaTbl").innerHTML=`<tr><td class="note">Marine forecast unavailable right now.</td></tr>`;return}

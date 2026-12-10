@@ -3,8 +3,10 @@ for the Maldives / Sri Lanka region and save them as JSON next to the app.
 
 Run by the GitHub Actions workflow every 30 minutes. Uses only the standard library.
 """
+import io
 import json
 import os
+import re
 import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -130,6 +132,60 @@ def storms():
     return events
 
 
+IMD_LIST = "https://mausam.imd.gov.in/responsive/cyclone_bulletin_archive.php?id=1"
+CATS = ("Super Cyclonic Storm|Extremely Severe Cyclonic Storm|Very Severe Cyclonic Storm|Severe Cyclonic Storm|"
+        "Cyclonic Storm|Deep Depression|Depression|Well Marked Low Pressure Area|Low Pressure Area")
+ROW = re.compile(r"(\d{2})\.(\d{2})\.(\d{2})\s*/\s*(\d{2})(\d{2})\s+(-?\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s+"
+                 r"(\d+)\s*-\s*(\d+)\s+gusting\s+to\s+(\d+)\s+(" + CATS.replace(" ", r"\s+") + r")", re.I)
+
+
+def get_bytes(url):
+    req = urllib.request.Request(url, headers={**UA, "Accept": "*/*"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+def parse_imd_text(text):
+    """Pull the forecast track table and headline facts out of an RSMC New Delhi advisory."""
+    flat = re.sub(r"[ \t]+", " ", text)
+    track, last = [], None
+    for m in ROW.finditer(flat):
+        dd, mo, yy, hh, mi = (int(x) for x in m.group(1, 2, 3, 4, 5))
+        t = datetime(2000 + yy, mo, dd, hh, mi, tzinfo=timezone.utc)
+        if last and t <= last:  # IMD tables sometimes repeat a time by mistake; assume the next 12-hour step
+            t = last + timedelta(hours=12)
+        last = t
+        track.append({"t": t.strftime("%Y-%m-%dT%H:%MZ"), "lat": float(m.group(6)), "lon": float(m.group(7)),
+                      "wmin": int(m.group(8)), "wmax": int(m.group(9)), "gust": int(m.group(10)),
+                      "cat": " ".join(w.capitalize() for w in m.group(11).split())})
+    name = re.search(r"(?:Storm|Depression)\s*[\"“”']?\s*([A-Z][A-Za-z]+)\s*[\"“”']?\s*\(\s*Pronounced", flat)
+    no = re.search(r"ADVISORY\s+NO\.?\s*(\d+)", flat, re.I)
+    based = re.search(r"BASED ON\s+(\d{4})\s*UTC\s+OF\s+(\d{2})\.(\d{2})\.(\d{4})", flat, re.I)
+    return {
+        "name": name.group(1).upper() if name else None,
+        "no": int(no.group(1)) if no else None,
+        "based": f"{based.group(4)}-{based.group(3)}-{based.group(2)}T{based.group(1)[:2]}:{based.group(1)[2:]}Z" if based else None,
+        "track": track,
+    }
+
+
+def imd():
+    html = get_bytes(IMD_LIST).decode("utf-8", "replace")
+    links = re.findall(r'href=["\']([^"\']*cyclone_pdf/[^"\']+\.pdf)["\']', html, re.I)
+    if not links:
+        return {"advisory": None, "track": [], "note": "No advisories listed"}
+    url = links[0] if links[0].startswith("http") else "https://mausam.imd.gov.in/" + links[0].lstrip("/")
+    from pypdf import PdfReader  # installed by the workflow
+    reader = PdfReader(io.BytesIO(get_bytes(url)))
+    text = "\n".join((pg.extract_text() or "") for pg in reader.pages[:6])
+    info = parse_imd_text(text)
+    track = info.pop("track")
+    # an advisory whose last forecast point is already in the past is about a finished system
+    if track and datetime.fromisoformat(track[-1]["t"].replace("Z", "+00:00")) < datetime.now(timezone.utc):
+        track = []
+    return {"advisory": {**info, "url": url}, "track": track}
+
+
 def write(name, payload):
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, name), "w") as fh:
@@ -146,6 +202,10 @@ def main():
         write("storms.json", {"updated": now, "events": storms()})
     except Exception as e:
         print("GDACS step failed:", e, file=sys.stderr)
+    try:
+        write("imd.json", {"updated": now, **imd()})
+    except Exception as e:
+        print("IMD step failed:", e, file=sys.stderr)
 
 
 if __name__ == "__main__":
