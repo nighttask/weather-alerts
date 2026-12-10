@@ -1,0 +1,36 @@
+{
+ "updated": "2026-12-10T14:50Z",
+ "source_url": "https://english.sun.mv/111183",
+ "alerts": [
+  {
+   "level": "Orange",
+   "hazard": "Severe cyclone Kaani: sustained winds 65-75 mph, gusts up to 80 mph",
+   "atolls": [
+    "HA",
+    "HDh",
+    "Sh",
+    "N",
+    "R",
+    "B",
+    "Lh",
+    "K",
+    "AA",
+    "ADh",
+    "V",
+    "M",
+    "F",
+    "Dh",
+    "Th",
+    "L",
+    "GA",
+    "GDh",
+    "Gn",
+    "S"
+   ],
+   "from": "Thu 10 Dec 17:00",
+   "until": "Fri 11 Dec 02:00",
+   "source": "Maldives Meteorological Service",
+   "url": "https://english.sun.mv/111183"
+  }
+ ]
+}

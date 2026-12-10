@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Maldives Weather Alerts</title>
-<meta name="claude:search" content="A live weather alert monitor for the Maldives and Sri Lanka that grades forecast hazards as white, yellow, orange or red, compares three forecast models, shows the official IMD cyclone track and cone, tracks nearby storms with live satellite images and an animated storm path, rates sea travel routes, and shows airport weather reports. Works like a storm warning dashboard, cyclone tracker and marine forecast in one.">
+<meta name="claude:search" content="A live weather alert monitor for the Maldives and Sri Lanka that grades forecast hazards as white, yellow, orange or red, compares three forecast models, shows official Maldives Met Service alerts, a what-to-expect timeline for your island, measured airport wind and pressure graphs, the official IMD cyclone track and cone, tracks nearby storms with live satellite images and an animated storm path, rates sea travel routes, and shows airport weather reports. Works like a storm warning dashboard, cyclone tracker and marine forecast in one.">
 <meta name="theme-color" content="#0b5d6b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -44,6 +44,14 @@ header select option{color:#111}
 #install{display:none}
 .banner{display:none;max-width:1240px;margin:16px auto 0;padding:14px 18px;border-radius:12px;font-weight:600}
 .banner.on{display:block}
+.offbar{max-width:1240px;margin:16px auto 0;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);display:grid;gap:8px}.offbar:empty{display:none}
+.orow{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap}
+.offbar b{font-size:16px}.offbar .note{width:100%}
+.ochip{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:700;border:2px solid currentColor;white-space:nowrap}
+.expect{background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 12px}.expect h3{font-size:17px;margin:0 0 8px}
+.strip{display:flex;height:16px;border-radius:6px;overflow:hidden;margin:6px 0 2px}.strip i{flex:1}
+.stripax{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.tl{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}.tl li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px;font-size:15px}.tl time{font-weight:700;white-space:nowrap}
 nav.jump{max-width:1240px;margin:14px auto 0;display:flex;gap:18px;flex-wrap:wrap;font-weight:600;font-size:15px}
 nav.jump a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--o)}
 </style>
@@ -63,7 +71,7 @@ nav.jump a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--o
     <div id="stat">Loading…</div>
   </div>
 </header>
-<div style="padding:0 max(5vw,16px)"><div id="banner" class="banner" role="alert"></div>
+<div style="padding:0 max(5vw,16px)"><div id="offbar" class="offbar" role="status"></div><div id="banner" class="banner" role="alert"></div>
 <nav class="jump scroll"><a href="#alerts">Alerts</a><a href="#storms">Storm tracker</a><a href="#live">Live map</a><a href="#sea">Sea travel</a><a href="#airports">Airport reports</a><a href="#about">About</a></nav></div>
 
 <style>
@@ -102,7 +110,7 @@ main{max-width:1240px;margin:auto;padding:20px max(5vw,16px) 8px;display:grid;gr
     <div class="mapbox" aria-label="Map coloured by alert level"><svg id="mapsvg"></svg><div class="satlab" id="satlab"></div></div>
     <div class="mctl"><select id="sat" aria-label="Satellite layer"><option value="ir108">Satellite: infrared</option><option value="wv062">Satellite: water vapour</option><option value="rgb_naturalenhncd">Satellite: natural colour (day)</option><option value="off">Satellite: off</option></select><button id="satplay" type="button">Play last 3 hours</button></div>
     <div class="mctl" id="pbrow" hidden><button id="pbplay" type="button">Play forecast path</button><input id="pb" type="range" min="0" max="0" value="0" aria-label="Storm forecast time"><span id="pbtxt" class="note"></span></div>
-    <div class="legend"><span class="lv L0">No alert</span><span class="lv L1">White</span><span class="lv L2">Yellow</span><span class="lv L3">Orange</span><span class="lv L4">Red</span><span>· yellow line and cone: IMD official track · dashed: model path</span></div>
+    <div class="legend"><span class="lv L0">No alert</span><span class="lv L1">White</span><span class="lv L2">Yellow</span><span class="lv L3">Orange</span><span class="lv L4">Red</span><span>· dot: forecast level · outer ring: official Met Service alert · yellow line and cone: IMD official track · dashed: model path</span></div>
   </section>
   <section class="side">
     <div class="panel" id="detail"><h2>Select a place</h2><p class="note">Tap a place on the map or in the list to see its 72-hour outlook.</p></div>
@@ -151,7 +159,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <section class="band" id="airports">
   <h2>Airport reports</h2>
   <p>Measured weather from airport stations (METAR), updated every 30 minutes when the app is hosted with its data job.</p>
-  <div class="panel"><div class="scroll"><table class="stack" id="obsTbl"><tr><td class="note">Loading…</td></tr></table></div></div>
+  <div class="panel" id="obsGraphPanel" hidden><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h3 style="font-size:18px">Measured wind and pressure, last 48 hours</h3><select id="obsSel" aria-label="Airport"></select></div>
+    <div class="fig" style="min-height:260px;margin-top:10px"><svg id="obsChart"></svg></div>
+    <p class="note" style="margin:6px 0 0"><i class="sw" style="background:var(--sea2)"></i> mean wind (mph) · <span style="color:var(--r)">●</span> gusts · <i class="sw" style="background:var(--m2)"></i> pressure (hPa, right scale). Falling pressure and rising wind mean the storm is getting closer.</p></div>
+  <div class="panel" style="margin-top:16px"><div class="scroll"><table class="stack" id="obsTbl"><tr><td class="note">Loading…</td></tr></table></div></div>
 </section>
 
 <section class="band" id="about" style="padding-bottom:48px">
@@ -202,7 +213,7 @@ const bearing=(a,b,c,d)=>{const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),
 const compass=b=>["north","north-northeast","northeast","east-northeast","east","east-southeast","southeast","south-southeast","south","south-southwest","southwest","west-southwest","west","west-northwest","northwest","north-northwest"][Math.round(b/22.5)%16];
 
 let region=store.get("mv_region")||"MV",view="close",sel=store.get("mv_sel")||"K",prevLevels={};
-let DATA=[],STORM=null,OFFICIAL=null,OBS=null,SEA=null,IMD=null,OFFT=null,PATH=null;
+let DATA=[],STORM=null,OFFICIAL=null,OBS=null,SEA=null,IMD=null,OFFT=null,PATH=null,MMS=null,OBSH=null,obsSel=null;
 try{prevLevels=JSON.parse(store.get("mv_prev")||"{}")}catch(e){}
 $("region").value=region;
 function fillHome(){const h=store.get("mv_home")||"";$("home").innerHTML=`<option value="">My place: none</option>`+PLACES.map(p=>`<option value="${p[0]}">My place: ${esc(p[1])}</option>`).join("");$("home").value=h}
@@ -250,8 +261,8 @@ async function load(){
     getJSON(`${mm}?${q([...PLACES.map(p=>p[3]),...rpts.map(p=>p[0])],[...PLACES.map(p=>p[4]),...rpts.map(p=>p[1])])}&hourly=wave_height,wave_period,swell_wave_height&timezone=GMT&forecast_days=4`),
     getJSON(`${om}?${q(mid.map(p=>p[0]),mid.map(p=>p[1]))}&hourly=wind_speed_10m,wind_gusts_10m&wind_speed_unit=mph&timezone=GMT&forecast_days=3`),
     getJSON(`${om}?${q(gl,gn)}&hourly=pressure_msl,wind_speed_10m&wind_speed_unit=kn&timezone=GMT&forecast_days=4`),
-    getJSON("data/obs.json",10000),getJSON("data/storms.json",10000),getJSON("data/imd.json",10000)]);
-  const [F,M,RW,G,O,S,I]=reqs.map(r=>r.status==="fulfilled"?r.value:null);
+    getJSON("data/obs.json",10000),getJSON("data/storms.json",10000),getJSON("data/imd.json",10000),getJSON("data/mms.json",10000),getJSON("data/obs_history.json",10000)]);
+  const [F,M,RW,G,O,S,I,MM,OH]=reqs.map(r=>r.status==="fulfilled"?r.value:null);
   if(!F){$("stat").textContent="Could not reach the forecast service ("+(reqs[0].reason?.message||"error")+"). Showing nothing new; retrying in 5 minutes.";$("head").textContent=DATA.length?$("head").textContent:"Forecasts unavailable right now";$("refresh").disabled=false;setTimeout(load,5*60e3);return}
   const fa=arr(F),ma=M?arr(M):[];
   DATA=PLACES.map((p,k)=>{
@@ -265,7 +276,7 @@ async function load(){
     return{id:p[0],name:p[1],sub:p[2],lat:p[3],lon:p[4],reg:p[5],grp:p[6],T,i0,n,runs,prim,level,max,conf:runs.length<2?"one model":spread===0?"High":spread===1?"Medium":"Low"};
   });
   SEA=buildSea(ma.slice(PLACES.length),RW?arr(RW):null);
-  STORM=G?trackStorm(arr(G),gl,gn):null;OFFICIAL=S;OBS=O;IMD=I;buildPath();
+  STORM=G?trackStorm(arr(G),gl,gn):null;OFFICIAL=S;OBS=O;IMD=I;MMS=MM;OBSH=OH;buildPath();
   $("stat").textContent="Updated "+new Date().toLocaleTimeString("en-GB",{timeZone:TZ.MV,hour:"2-digit",minute:"2-digit"})+" Maldives time · refreshes every 30 minutes"+(navigator.onLine===false?" · offline copy":"");
   $("refresh").disabled=false;checkRises();render();
 }
@@ -307,6 +318,20 @@ function checkRises(){
   prevLevels=Object.fromEntries(DATA.map(d=>[d.id,d.level]));store.set("mv_prev",JSON.stringify(prevLevels));
 }
 
+/* ---------- official Maldives Met Service alerts (data/mms.json, saved by the hourly check) ---------- */
+const ORANK={green:0,white:1,yellow:2,orange:3,red:4};
+const offAlerts=code=>(MMS&&MMS.alerts||[]).filter(a=>(a.atolls||[]).includes(code));
+const offLevel=code=>Math.max(-1,...offAlerts(code).map(a=>ORANK[String(a.level||"").toLowerCase()]??-1));
+function offbar(){const el=$("offbar");if(!MMS){el.innerHTML="";el.style.borderColor="";return}
+  const al=MMS.alerts||[],age=MMS.updated?(Date.now()-toMs(MMS.updated))/36e5:99,stale=age>3?" · may be out of date":"";
+  const checked=MMS.updated?`Checked ${esc(fmt(toMs(MMS.updated),"MV"))} Maldives time${stale}`:"";
+  if(!al.length){el.style.borderColor="var(--line)";el.innerHTML=`<div class="orow"><span class="lv L0">Official</span><b>No Maldives Met Service alert in force</b></div><span class="note">${checked}</span>`;return}
+  const top=Math.max(...al.map(a=>ORANK[String(a.level||"").toLowerCase()]??1));el.style.borderColor=["var(--ok)","#9fb0b4","var(--y)","var(--o)","var(--r)"][top];
+  el.innerHTML=al.map(a=>{const lv=ORANK[String(a.level||"").toLowerCase()]??1,names=(a.atolls||[]).map(c=>(PLACES.find(p=>p[0]===c)||[0,c])[1]);
+    return`<div class="orow"><span class="lv L${lv}">Official ${esc(NAMES[lv]==="No alert"?"Green":NAMES[lv])}</span><b>${esc(a.hazard||"Weather alert")}</b><span>${names.length>=20?"all atolls":esc(names.join(", "))}${a.until?" · until "+esc(a.until):""}</span></div>`}).join("")+
+    `<span class="note">Maldives Meteorological Service${MMS.source_url&&/^https:\/\//.test(MMS.source_url)?` · <a href="${esc(MMS.source_url)}" target="_blank" rel="noopener">source</a>`:""} · ${checked}</span>`}
+const ochip=code=>{const l=offLevel(code);return l>=0?`<span class="ochip" style="color:${["var(--ok)","#7d8f94","#b8860b","var(--o)","var(--r)"][l]}">Official ${l===0?"Green":NAMES[l]}</span>`:""};
+
 /* ---------- rendering ---------- */
 function render(){
   $("vClose").setAttribute("aria-pressed",view==="close");$("vWide").setAttribute("aria-pressed",view==="wide");
@@ -317,9 +342,9 @@ function render(){
   const home=$("home").value,groups=[...new Set(R.map(d=>d.grp))];
   $("list").innerHTML=groups.map(g=>`<div class="grp">${esc(g)}</div>`+R.filter(d=>d.grp===g).map(d=>`
     <div class="row${d.id===sel?" sel":""}" tabindex="0" role="button" data-id="${esc(d.id)}">
-      <b>${esc(d.name)}${d.id===home?" (my place)":""}</b><span class="lv L${d.level}">${NAMES[d.level]}</span>
+      <b>${esc(d.name)}${d.id===home?" (my place)":""}${ochip(d.id)}</b><span class="lv L${d.level}">${NAMES[d.level]}</span>
       <small>${d.prim.haz.length?esc(d.prim.haz[0].name)+" from "+esc(fmt(d.prim.haz[0].t,d.reg)):"No hazards above threshold"}${d.max>d.level?" · one model reaches "+NAMES[d.max]:""} · ${Math.round(d.prim.rain72)} mm rain in 72 h</small></div>`).join("")).join("");
-  drawMap();detail();storms();sea();airports();windy();
+  offbar();drawMap();detail();storms();sea();airports();windy();
 }
 document.addEventListener("click",e=>{const r=e.target.closest("[data-id]");if(r){sel=r.dataset.id;store.set("mv_sel",sel);const p=PLACES.find(x=>x[0]===sel);if(p&&p[5]!==region){region=p[5];$("region").value=region;store.set("mv_region",region)}render()}});
 document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.closest(".row");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();r.click()}});
@@ -384,7 +409,7 @@ function drawMap(){
   if(OFFICIAL&&OFFICIAL.events)o+=OFFICIAL.events.map(e=>`<rect x="${X(e.lon)-6}" y="${Y(e.lat)-6}" width="12" height="12" transform="rotate(45 ${X(e.lon)} ${Y(e.lat)})" fill="var(--r)" stroke="#fff"/><text x="${X(e.lon)+10}" y="${Y(e.lat)+22}" style="font-size:11px">${esc(e.name)} (official position)</text>`).join("");
   const show=view==="wide"?DATA:DATA.filter(d=>d.reg===region);
   o+=show.map(d=>{const cx=X(d.lon),cy=Y(d.lat),on=d.id===sel,r=view==="wide"?(on?8:5):(on?16:12);return`<g data-id="${esc(d.id)}" style="cursor:pointer">
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="${col[d.level]}" stroke="${on?"#fff":"#00000040"}" stroke-width="${on?3:1}"/>
+    ${offLevel(d.id)>0?`<circle cx="${cx}" cy="${cy}" r="${r+(view==="wide"?3:5)}" fill="none" stroke="${col[offLevel(d.id)]}" stroke-width="${view==="wide"?2.5:4}"/>`:""}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col[d.level]}" stroke="${on?"#fff":"#00000040"}" stroke-width="${on?3:1}"/>
     ${view==="close"?`<circle cx="${cx-3}" cy="${cy-3}" r="4" fill="#ffffff70"/><text x="${cx+20}" y="${cy+4}"${d.reg==="LK"&&!sat?' style="fill:#3d3626"':""}>${esc(W<320?d.id:d.name)}</text>`:""}</g>`}).join("");
   ms.innerHTML=o;showSat(satPlay?satIdx:null);pbUI();
 }
@@ -406,6 +431,30 @@ function wxText(c){if(!c)return"";return String(c).split(" ").map(t=>{let pre=t.
 function nearestObs(d){if(!OBS||!OBS.stations)return null;let b=null,bd=90;OBS.stations.forEach(s=>{const k=km(d.lat,d.lon,s.lat,s.lon);if(k<bd){bd=k;b=s}});return b}
 function obsLine(s,reg){return`Measured at ${esc(s.name||s.id)}, ${esc(fmt(toMs(s.time),reg))}: ${s.temp!=null?Math.round(s.temp)+"°C, ":""}wind ${s.wspd_mph!=null?Math.round(s.wspd_mph)+" mph":"n/a"}${s.wgst_mph?" gusting "+Math.round(s.wgst_mph):""}${s.wx?", "+esc(wxText(s.wx)):""}`}
 
+/* ---------- what to expect at my island ---------- */
+function expectCard(d){
+  const N=d.n-d.i0;if(N<6)return"";
+  const med=i=>{const v=d.runs.map(r=>r.s.g[i]).filter(x=>x!=null).sort((a,b)=>a-b);return v.length?v[Math.floor((v.length-1)/2)]:0};
+  const g=Array.from({length:N},(_,k)=>med(d.i0+k)),T=k=>d.T[d.i0+k],band=v=>v>=58?3:v>=40?2:v>=25?1:0;
+  const bc=["light-dark(#cfe8e2,#24524a)","var(--y)","var(--o)","var(--r)"];
+  let pk=0;g.forEach((v,k)=>{if(v>g[pk])pk=k});const top=band(g[pk]),ev=[];
+  if(top===0)ev.push([T(0),"No strong winds expected; gusts stay under 25 mph"]);
+  else{const th=top>=2?40:25,st=g.findIndex(v=>v>=th);
+    ev.push([T(st),st===0?`Already windy: gusts ${th}+ mph now`:`Winds pick up: gusts ${th}+ mph`]);
+    ev.push([T(pk),`Peak: gusts around ${Math.round(g[pk])} mph`]);
+    let end=-1;for(let k=pk;k<N;k++){if(g.slice(k,k+6).every(v=>v<th)&&k+6<=N){end=k;break}}
+    ev.push(end>=0?[T(end),`Easing: gusts drop below ${th} mph`]:[T(N-1),`Still windy at the end of the 72-hour forecast`])}
+  if(PATH){let b=null;PATH.forEach(p=>{const k=km(d.lat,d.lon,p.lat,p.lon);if(!b||k<b.k)b={k,p}});if(b.k<800)ev.push([b.p.t,`${esc(stormName())} closest, about ${Math.round(b.k/10)*10} km away (${PATH[0].src==="IMD"?"IMD track":"model"})`])}
+  const p=d.prim.s.p;let rb={v:0,k:0};for(let k=0;k+6<=N;k++){const v=p.slice(d.i0+k,d.i0+k+6).reduce((a,b)=>a+(b||0),0);if(v>rb.v)rb={v,k}}
+  if(rb.v>=10)ev.push([T(rb.k),`Heaviest rain: about ${Math.round(rb.v)} mm in 6 hours`]);
+  if(d.prim.wave!=null&&d.prim.wave>=1.5)ev.push([null,`Waves up to about ${d.prim.wave.toFixed(1)} m`]);
+  ev.sort((a,b)=>(a[0]??Infinity)-(b[0]??Infinity));
+  const days=[];for(let k=0;k<N;k++){const hh=new Date(T(k)).toLocaleString("en-GB",{timeZone:TZ[d.reg],hour:"2-digit",hour12:false});if(hh==="00"||k===0)days.push(k===0?"Now":new Date(T(k)).toLocaleDateString("en-GB",{timeZone:TZ[d.reg],weekday:"short"}))}
+  return`<div class="expect"><h3>What to expect in ${esc(d.id==="K"?"Malé":d.name)}</h3>
+    <div class="strip" aria-hidden="true">${g.map(v=>`<i style="background:${bc[band(v)]}"></i>`).join("")}</div><div class="stripax">${days.map(x=>`<span>${esc(x)}</span>`).join("")}</div>
+    <p class="note" style="margin:4px 0 0">Wind gusts, middle of the three models: <span style="color:var(--mut)">calm</span> · yellow strong 25+ · orange gale 40+ · red storm 58+ mph</p>
+    <ul class="tl">${ev.map(e=>`<li><time>${e[0]?esc(fmt(e[0],d.reg)):"Next 3 days"}</time><span>${e[1]}</span></li>`).join("")}</ul></div>`}
+
 function detail(){
   const d=DATA.find(x=>x.id===sel)||DATA.find(x=>x.reg===region),pr=d.prim,s=pr.s,ob=nearestObs(d);
   let closest="";if(PATH){let b=null;PATH.forEach(p=>{const k=km(d.lat,d.lon,p.lat,p.lon);if(!b||k<b.k)b={k,p}});closest=`<p class="note" style="margin:10px 0 0">${PATH[0].src==="IMD"?"IMD official track":"Storm tracker (model)"}: ${esc(stormName())} passes closest to ${esc(d.name)} around ${esc(fmt(b.p.t,d.reg))}, about ${Math.round(b.k/10)*10} km from its centre.</p>`}
@@ -413,6 +462,8 @@ function detail(){
     <h2 style="margin:0">${esc(d.name)} <span class="note">(${esc(d.sub)})</span></h2><span class="lv L${d.level}">${NAMES[d.level]}</span></div>
     <p class="note" style="margin:6px 0 0">Model agreement: <b>${esc(d.conf)}</b>${d.max>d.level?` · could reach ${NAMES[d.max]}`:""}</p>
     <div class="models">${d.runs.map(r=>`<span><i class="sw" style="background:${r.col}"></i>${esc(r.label)} <span class="lv L${r.level}">${NAMES[r.level]}</span></span>`).join("")}</div>
+    ${offAlerts(d.id).map(a=>`<div class="obs" style="border-left:5px solid var(--o)"><b>Official Met Service ${esc(String(a.level||""))} alert:</b> ${esc(a.hazard||"")}${a.until?", until "+esc(a.until):""}</div>`).join("")}
+    ${expectCard(d)}
     ${ob?`<div class="obs">${obsLine(ob,d.reg)}</div>`:""}
     <div class="kv"><div><span>${ob?"Forecast now":"Now (model)"}</span><strong>${Math.round(s.t?.[d.i0]??0)}°C</strong></div>
     <div><span>Wind now</span><strong>${Math.round(s.w[d.i0]??0)} mph</strong></div>
@@ -471,7 +522,25 @@ function sea(){
   $("seaTbl").innerHTML=`<thead><tr><th>Route</th>${hd}</tr></thead><tbody>`+SEA.map(r=>`<tr><td>${esc(r.name)}</td>${r.blocks.map(b=>`<td><span class="cell ${b.r}" title="${b.wv!=null?esc(`Waves ${b.wv.toFixed(1)} m every ${Math.round(b.per||0)} s, gusts ${Math.round(b.gu||0)} mph`):"No data"}">${L[b.r]}<br><span style="font-weight:400">${b.wv!=null?b.wv.toFixed(1)+" m":""}</span></span></td>`).join("")}</tr>`).join("")+"</tbody>";
 }
 
-function airports(){
+function obsGraph(){
+  const st=OBSH&&OBSH.stations,panel=$("obsGraphPanel");if(!st||!Object.keys(st).length){panel.hidden=true;return}panel.hidden=false;
+  const ids=Object.keys(st).filter(id=>st[id].points.length>1);if(!ids.length){panel.hidden=true;return}
+  if(!obsSel||!st[obsSel]){const d=DATA.find(x=>x.id===sel);const near=d&&OBS&&OBS.stations?OBS.stations.filter(s=>ids.includes(s.id)).sort((a,b)=>km(d.lat,d.lon,a.lat,a.lon)-km(d.lat,d.lon,b.lat,b.lon))[0]:null;obsSel=near?near.id:ids[0]}
+  $("obsSel").innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(st[id].name||id)} (${esc(id)})</option>`).join("");$("obsSel").value=obsSel;
+  const sv=$("obsChart"),pts=st[obsSel].points.map(p=>({t:toMs(p.t),w:p.w,g:p.g,p:p.p}));
+  const draw=()=>{const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const L=36,R=W-44,T=12,B=H-24,t1=Date.now(),t0=t1-48*36e5,X=t=>L+(t-t0)/(t1-t0)*(R-L);
+    const wm=Math.max(30,...pts.map(p=>Math.max(p.w||0,p.g||0)))*1.1,ps=pts.map(p=>p.p).filter(v=>v!=null),pmin=Math.min(1000,...ps)-1,pmax=Math.max(1012,...ps)+1;
+    const Yw=v=>B-(B-T)*v/wm,Yp=v=>B-(B-T)*(v-pmin)/(pmax-pmin);
+    let o="";[0,.5,1].forEach(f=>{const y=B-(B-T)*f;o+=`<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${L-6}" y="${y+4}" text-anchor="end">${Math.round(wm*f)}</text>${ps.length?`<text x="${R+6}" y="${y+4}">${Math.round(pmin+(pmax-pmin)*f)}</text>`:""}`});
+    for(let t=Math.ceil(t0/216e5)*216e5;t<t1;t+=216e5){const lab=new Date(t).toLocaleString("en-GB",{timeZone:TZ.MV,hour:"2-digit",hour12:false});o+=`<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${B}" stroke="var(--line)"/><text x="${X(t)+3}" y="${H-6}">${lab==="00"?new Date(t).toLocaleDateString("en-GB",{timeZone:TZ.MV,weekday:"short"}):(W>480?lab+"h":"")}</text>`}
+    const line=(k,Y)=>pts.filter(p=>p[k]!=null&&p.t>=t0).map(p=>`${X(p.t)},${Y(p[k])}`).join(" ");
+    o+=`<polyline fill="none" stroke="var(--sea2)" stroke-width="2.5" points="${line("w",Yw)}"/>`;
+    if(ps.length)o+=`<polyline fill="none" stroke="var(--m2)" stroke-width="2" stroke-dasharray="5 3" points="${line("p",Yp)}"/>`;
+    o+=pts.filter(p=>p.g!=null&&p.t>=t0).map(p=>`<circle cx="${X(p.t)}" cy="${Yw(p.g)}" r="3.5" fill="var(--r)"/>`).join("");
+    sv.innerHTML=o};
+  draw();if(!sv._ro){sv._ro=new ResizeObserver(draw);sv._ro.observe(sv)}else sv._ro.disconnect(),sv._ro=new ResizeObserver(draw),sv._ro.observe(sv)}
+$("obsSel").onchange=e=>{obsSel=e.target.value;obsGraph()};
+function airports(){obsGraph();
   if(!OBS||!OBS.stations||!OBS.stations.length){$("obsTbl").innerHTML=`<tr><td class="note">Airport reports load from the app's data file, which only exists when the app is hosted on GitHub Pages with its data job (see README). When opened as a plain file, this section stays empty.</td></tr>`;return}
   $("obsTbl").innerHTML=`<thead><tr><th>Station</th><th>Observed</th><th class="n">Temp</th><th class="n">Wind</th><th>Weather</th><th>Report</th></tr></thead><tbody>`+
     OBS.stations.map(s=>{const reg=s.lon>79?"LK":"MV";return`<tr><td><b>${esc(s.name||s.id)}</b> <span class="note">${esc(s.id)}</span></td><td>${esc(fmt(toMs(s.time),reg))}</td><td class="n">${s.temp!=null?Math.round(s.temp)+"°C":""}</td><td class="n">${s.wspd_mph!=null?Math.round(s.wspd_mph)+" mph":""}${s.wgst_mph?" G"+Math.round(s.wgst_mph):""}</td><td>${esc(wxText(s.wx)||"—")}</td><td><code class="note">${esc(s.raw||"")}</code></td></tr>`}).join("")+"</tbody>";

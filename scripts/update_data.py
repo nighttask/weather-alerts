@@ -59,44 +59,73 @@ def num(v):
         return None
 
 
+def parse_metar(m):
+    t = m.get("obsTime") or m.get("reportTime")
+    wspd, wgst = num(m.get("wspd")), num(m.get("wgst"))
+    return {
+        "_t": t if isinstance(t, (int, float)) else 0,
+        "id": m.get("icaoId"),
+        "name": (m.get("name") or m.get("icaoId") or "").split(",")[0],
+        "lat": num(m.get("lat")),
+        "lon": num(m.get("lon")),
+        "time": iso(t),
+        "temp": num(m.get("temp")),
+        "wdir": m.get("wdir"),
+        "wspd_mph": round(wspd * KT_TO_MPH, 1) if wspd is not None else None,
+        "wgst_mph": round(wgst * KT_TO_MPH, 1) if wgst is not None else None,
+        "pres": num(m.get("altim")),
+        "wx": m.get("wxString"),
+        "vis": m.get("visib"),
+        "raw": m.get("rawOb"),
+    }
+
+
 def metars():
+    """Return (latest report per station, every report from the last 48 hours)."""
     ids = ",".join(STATIONS)
     data = None
     for base in ("https://aviationweather.gov/api/data/metar", "https://aviationweather.gov/api/site/metar"):
         try:
-            data = get_json(f"{base}?ids={ids}&format=json&hours=3")
+            data = get_json(f"{base}?ids={ids}&format=json&hours=48")
             break
         except Exception as e:  # try the other path
             print("METAR fetch failed:", base, e, file=sys.stderr)
+    rows = [parse_metar(m) for m in (data or []) if m.get("icaoId")]
     latest = {}
-    for m in data or []:
-        sid = m.get("icaoId")
-        t = m.get("obsTime") or m.get("reportTime")
-        if not sid or (sid in latest and (latest[sid]["_t"] or 0) >= (t if isinstance(t, (int, float)) else 0)):
-            continue
-        wspd, wgst = num(m.get("wspd")), num(m.get("wgst"))
-        latest[sid] = {
-            "_t": t if isinstance(t, (int, float)) else 0,
-            "id": sid,
-            "name": (m.get("name") or sid).split(",")[0],
-            "lat": num(m.get("lat")),
-            "lon": num(m.get("lon")),
-            "time": iso(t),
-            "temp": num(m.get("temp")),
-            "wdir": m.get("wdir"),
-            "wspd_mph": round(wspd * KT_TO_MPH, 1) if wspd is not None else None,
-            "wgst_mph": round(wgst * KT_TO_MPH, 1) if wgst is not None else None,
-            "wx": m.get("wxString"),
-            "vis": m.get("visib"),
-            "raw": m.get("rawOb"),
-        }
+    for r in rows:
+        if r["id"] not in latest or r["_t"] > latest[r["id"]]["_t"]:
+            latest[r["id"]] = r
     out = []
     for sid in STATIONS:
         if sid in latest and latest[sid]["lat"] is not None:
-            s = latest[sid]
-            s.pop("_t", None)
-            out.append(s)
-    return out
+            out.append({k: v for k, v in latest[sid].items() if k != "_t"})
+    return out, rows
+
+
+def merge_history(rows, keep_hours=48):
+    """Keep a rolling 48-hour record of wind, gusts and pressure per station in data/obs_history.json."""
+    path = os.path.join(OUT, "obs_history.json")
+    try:
+        with open(path) as fh:
+            hist = json.load(fh).get("stations", {})
+    except (OSError, ValueError):
+        hist = {}
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=keep_hours)
+    for r in rows:
+        if not r.get("time"):
+            continue
+        st = hist.setdefault(r["id"], {"name": r["name"], "points": []})
+        st["name"] = r["name"] or st.get("name")
+        if not any(p["t"] == r["time"] for p in st["points"]):
+            st["points"].append({"t": r["time"], "w": r["wspd_mph"], "g": r["wgst_mph"], "p": r["pres"]})
+    for sid in list(hist):
+        pts = [p for p in hist[sid]["points"] if datetime.fromisoformat(p["t"].replace("Z", "+00:00")) >= cutoff]
+        pts.sort(key=lambda p: p["t"])
+        if pts:
+            hist[sid]["points"] = pts
+        else:
+            del hist[sid]
+    return hist
 
 
 def storms():
@@ -206,7 +235,9 @@ def write(name, payload):
 def main():
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     try:
-        write("obs.json", {"updated": now, "stations": metars()})
+        latest, rows = metars()
+        write("obs.json", {"updated": now, "stations": latest})
+        write("obs_history.json", {"updated": now, "stations": merge_history(rows)})
     except Exception as e:
         print("METAR step failed:", e, file=sys.stderr)
     try:
@@ -218,6 +249,11 @@ def main():
     except Exception as e:  # keep a record so the app (and you) can see why
         print("IMD step failed:", e, file=sys.stderr)
         write("imd.json", {"updated": now, "advisory": None, "track": [], "error": f"{type(e).__name__}: {e}"[:300]})
+    try:
+        import notify  # sends phone notifications through ntfy, if notify.json has a topic
+        notify.run(OUT)
+    except Exception as e:
+        print("Notify step failed:", e, file=sys.stderr)
 
 
 if __name__ == "__main__":

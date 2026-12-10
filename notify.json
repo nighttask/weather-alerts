@@ -1,0 +1,10 @@
+{
+  "ntfy_topic": "mv-weather-1a8ef271ed2f",
+  "my_places": [
+    "K"
+  ],
+  "min_level": 2,
+  "official_alerts": true,
+  "imd_updates": true,
+  "gust_alert_mph": 45
+}
