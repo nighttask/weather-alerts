@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-22 06:56 UTC",
+ "updated": "2026-12-22 14:51 UTC",
  "advisory": null,
  "track": [],
- "error": "HTTPError: HTTP Error 500: Internal Server Error"
+ "error": "HTTPError: HTTP Error 400: Bad Request"
 }
